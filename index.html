@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulátor spalování paliv</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #4a5568;
+            padding: 15px;
+            text-align: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 0.9em;
+            opacity: 0.85;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 200px 1fr 250px;
+            gap: 12px;
+            padding: 12px;
+        }
+
+        .panel {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .panel h2 {
+            color: #4a5568;
+            margin-bottom: 12px;
+            font-size: 1em;
+            border-bottom: 2px solid #cbd5e0;
+            padding-bottom: 6px;
+        }
+
+        .fuel-category {
+            margin-bottom: 10px;
+        }
+
+        .fuel-category h3 {
+            color: #718096;
+            font-size: 0.75em;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .fuel-option {
+            background: #f7fafc;
+            padding: 8px;
+            margin-bottom: 5px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid #e0e0e0;
+        }
+
+        .fuel-option:hover {
+            border-color: #cbd5e0;
+            background: #edf2f7;
+        }
+
+        .fuel-option.active {
+            border-color: #4a5568;
+            background: #e6fffa;
+        }
+
+        .fuel-name {
+            font-weight: bold;
+            color: #2d3748;
+            font-size: 0.85em;
+        }
+
+        .fuel-formula {
+            font-size: 0.75em;
+            color: #718096;
+            margin-top: 2px;
+        }
+
+        .controls {
+            margin-top: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 10px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #4a5568;
+            font-weight: 500;
+            font-size: 0.85em;
+        }
+
+        .oxygen-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #cbd5e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .oxygen-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid #4a5568;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .oxygen-value {
+            text-align: center;
+            margin-top: 5px;
+            font-weight: bold;
+            color: #4a5568;
+            font-size: 0.85em;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 6px;
+        }
+
+        .btn-ignite {
+            background: #4a5568;
+            color: white;
+        }
+
+        .btn-ignite:hover {
+            background: #2d3748;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .btn-ignite:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .combustion-type {
+            display: flex;
+            gap: 10px;
+        }
+
+        .type-btn {
+            flex: 1;
+            padding: 8px;
+            background: #f7fafc;
+            border: 2px solid #cbd5e0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.85em;
+        }
+
+        .type-btn.active {
+            background: #4a5568;
+            color: white;
+            border-color: #4a5568;
+        }
+
+        .combustion-chamber {
+            background: #2d3748;
+            border-radius: 8px;
+            padding: 12px;
+            position: relative;
+            overflow: hidden;
+            min-height: 280px;
+            height: 600px; /*vyska pozadi*/
+        }
+
+        .equation-display {
+            background: rgba(255,255,255,0.95);
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            font-family: 'Courier New', monospace;
+            color: #2d3748;
+        }
+
+        .chamber-visual {
+            background: rgba(0,0,0,0.2);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            height: 500px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .molecule {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            animation: float 3s infinite ease-in-out;
+        }
+
+        .molecule.carbon {
+            background: radial-gradient(circle at 30% 30%, #444, #000);
+        }
+
+        .molecule.oxygen {
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, #c92a2a);
+        }
+
+        .molecule.hydrogen {
+            background: radial-gradient(circle at 30% 30%, #fff, #ccc);
+        }
+
+        .molecule.co2 {
+            background: radial-gradient(circle at 30% 30%, #888, #333);
+        }
+
+        .molecule.h2o {
+            background: radial-gradient(circle at 30% 30%, #74c0fc, #339af0);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .flame {
+            position: absolute;
+            bottom: 0%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 500px;
+            height: 500px;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .flame.active {
+            opacity: 1;
+        }
+
+        .flame.complete {
+            background: radial-gradient(ellipse at bottom, 
+                rgba(245, 87, 108, 0.9) 0%,
+                rgba(255, 165, 0, 0.6) 40%,
+                rgba(128, 128, 128, 0.3) 70%,
+                transparent 70%);
+            animation: flameComplete 0.5s infinite;
+        }
+
+        .flame.incomplete {
+            background: radial-gradient(ellipse at bottom, 
+                rgba(245, 87, 108, 0.9) 0%,
+                rgba(255, 165, 0, 0.6) 40%,
+                rgba(128, 128, 128, 0.3) 70%,
+                transparent 90%);
+            animation: flameIncomplete 0.5s infinite;
+        }
+
+        @keyframes flameComplete {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.1); }
+        }
+
+        @keyframes flameIncomplete {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.15); }
+        }
+
+        .smoke {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: rgba(80, 80, 80, 0.5);
+            border-radius: 50%;
+            bottom: 40%;
+            left: 50%;
+            animation: smoke 2s infinite;
+        }
+
+        @keyframes smoke {
+            0% {
+                transform: translate(-50%, 0) scale(0.5);
+                opacity: 0.7;
+            }
+            100% {
+                transform: translate(-50%, -200px) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        .info-panel .product {
+            background: #f7fafc;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border-left: 3px solid #4a5568;
+        }
+
+        .product-name {
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 3px;
+            font-size: 0.85em;
+        }
+
+        .product-desc {
+            font-size: 0.75em;
+            color: #718096;
+        }
+
+        .warning {
+            background: #fffaf0;
+            border-left-color: #ed8936;
+        }
+
+        .energy-info {
+            background: #f7fafc;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 0.85em;
+        }
+
+        .energy-info h3 {
+            font-size: 0.85em !important;
+            margin-bottom: 8px !important;
+        }
+
+        .energy-info p {
+            font-size: 0.75em;
+            margin-bottom: 5px !important;
+        }
+
+        .energy-bar {
+            height: 20px;
+            background: #cbd5e0;
+            border-radius: 3px;
+            margin-top: 6px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .energy-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .comparison-table {
+            margin-top: 12px;
+            padding: 12px;
+            background: #f7fafc;
+            border-radius: 8px;
+            display: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+            font-size: 0.75em;
+        }
+
+        th {
+            background: #4a5568;
+            color: white;
+            padding: 8px;
+            text-align: left;
+        }
+
+        td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .eco-rating {
+            color: #d69e2e;
+        }
+
+        .comparison-table h2 {
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-indicator.burning {
+            background: #f5576c;
+            box-shadow: 0 0 10px #f5576c;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Simulátor spalování paliv</h1>
+            <p>Jak se jednotlivá paliva spalují a co vzniká?</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Levý panel - výběr paliv -->
+            <div class="panel">
+                <h2>Výběr paliva</h2>
+                
+                <div class="fuel-category">
+                    <h3>Kapalná paliva</h3>
+                    <div class="fuel-option active" onclick="selectFuel('gasoline')">
+                        <div class="fuel-name">⛽ Benzín</div>
+                        <div class="fuel-formula">C₈H₁₈</div>
+                    </div>
+                    <div class="fuel-option" onclick="selectFuel('ethanol')">
+                        <div class="fuel-name">🧪 Ethanol</div>
+                        <div class="fuel-formula">C₂H₅OH</div>
+                    </div>
+                    <div class="fuel-option" onclick="selectFuel('diesel')">
+                        <div class="fuel-name">🚛 Nafta</div>
+                        <div class="fuel-formula">C₁₂H₂₆</div>
+                    </div>
+                </div>
+
+                <div class="fuel-category">
+                    <h3>Plynná paliva</h3>
+                    <div class="fuel-option" onclick="selectFuel('methane')">
+                        <div class="fuel-name">💨 Metan</div>
+                        <div class="fuel-formula">CH₄</div>
+                    </div>
+                    <div class="fuel-option" onclick="selectFuel('propane')">
+                        <div class="fuel-name">🔥 Propan</div>
+                        <div class="fuel-formula">C₃H₈</div>
+                    </div>
+                    <div class="fuel-option" onclick="selectFuel('hydrogen')">
+                        <div class="fuel-name">💧 Vodík</div>
+                        <div class="fuel-formula">H₂</div>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <div class="control-group">
+                        <label>Množství kyslíku:</label>
+                        <input type="range" class="oxygen-slider" min="0" max="100" value="100" id="oxygenSlider" oninput="updateOxygen()">
+                        <div class="oxygen-value" id="oxygenValue">100% - Dostatek</div>
+                    </div>
+
+                    <button class="btn btn-ignite" onclick="igniteFuel()" id="igniteBtn">
+                        🔥 Zapálit palivo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Střední panel - spalovací komora -->
+            <div class="panel combustion-chamber">
+                <div class="equation-display" id="equation">
+                    Vyberte palivo a spusťte spalování
+                </div>
+
+                <div class="chamber-visual" id="chamber">
+                    <div id="molecules"></div>
+                    <div class="flame" id="flame"></div>
+                    <div id="legend" style="position: absolute; bottom: 5px; left: 5px; background: rgba(0,0,0,0.6); padding: 8px; border-radius: 4px; font-size: 0.75em; color: white; z-index: 10;">
+                        <div style="margin-bottom: 3px;"><span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #444, #000); margin-right: 5px;"></span>Uhlík</div>
+                        <div style="margin-bottom: 3px;"><span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ff6b6b, #c92a2a); margin-right: 5px;"></span>Kyslík</div>
+                        <div style="margin-bottom: 3px;"><span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, #ccc); margin-right: 5px;"></span>Vodík</div>
+                        <div style="margin-bottom: 3px;"><span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #888, #333); margin-right: 5px;"></span>CO₂</div>
+                        <div><span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #74c0fc, #339af0); margin-right: 5px;"></span>H₂O</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pravý panel - informace -->
+            <div class="panel info-panel">
+                <h2>Produkty spalování</h2>
+                <div id="products">
+                    <div class="product">
+                        <div class="product-name">Vyberte palivo</div>
+                        <div class="product-desc">Po výběru paliva a zahájení spalování se zde zobrazí produkty reakce.</div>
+                    </div>
+                </div>
+
+                <div class="energy-info">
+                    <h3 style="color: #667eea; margin-bottom: 10px;">⚡ Energetické údaje</h3>
+                    <div id="energyData">
+                        <p style="margin-bottom: 8px;"><strong>Uvolněná energie:</strong> <span id="energyValue">- kJ/mol</span></p>
+                        <div class="energy-bar" id="energyBar" style="width: 0%"></div>
+                        <p style="margin-top: 15px;"><strong>Produkce CO₂:</strong> <span id="co2Value">- kg/kg</span></p>
+                        <p style="margin-top: 8px;"><strong>Ekologické hodnocení:</strong> <span class="eco-rating" id="ecoRating">-</span></p>
+                    </div>
+                </div>
+                <p style="margin-top: 250px; margin-left: 100px;">Daniel Vaněk 4.A</p>
+            </div>
+        </div>
+
+        <!-- Porovnávací tabulka -->
+        <div class="comparison-table">
+            <h2 style="color: #667eea; margin-bottom: 20px;">📊 Porovnání paliv</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Palivo</th>
+                        <th>Vzorec</th>
+                        <th>Spalné teplo (MJ/kg)</th>
+                        <th>CO₂ (kg/kg)</th>
+                        <th>Výhody</th>
+                        <th>Nevýhody</th>
+                    </tr>
+                </thead>
+                <tbody id="comparisonBody">
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: #999;">Spusťte spalování pro zobrazení dat</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let currentFuel = 'gasoline';
+        let oxygenLevel = 100;
+        let isBurning = false;
+
+        const fuels = {
+            gasoline: { name: 'Benzín', formula: 'C₈H₁₈', energy: 5470, co2: 3.1, heat: 45, eco: 2 },
+            ethanol: { name: 'Ethanol', formula: 'C₂H₅OH', energy: 1367, co2: 1.9, heat: 27, eco: 4 },
+            diesel: { name: 'Nafta', formula: 'C₁₂H₂₆', energy: 7513, co2: 3.2, heat: 43, eco: 2 },
+            methane: { name: 'Metan', formula: 'CH₄', energy: 890, co2: 2.75, heat: 50, eco: 3 },
+            propane: { name: 'Propan', formula: 'C₃H₈', energy: 2220, co2: 3.0, heat: 46, eco: 3 },
+            hydrogen: { name: 'Vodík', formula: 'H₂', energy: 286, co2: 0, heat: 120, eco: 5 }
+        };
+
+        function selectFuel(fuel) {
+            currentFuel = fuel;
+            document.querySelectorAll('.fuel-option').forEach(el => el.classList.remove('active'));
+            event.target.closest('.fuel-option').classList.add('active');
+            updateDisplay();
+        }
+
+        function updateOxygen() {
+            oxygenLevel = document.getElementById('oxygenSlider').value;
+            const valueEl = document.getElementById('oxygenValue');
+            
+            if (oxygenLevel < 30) {
+                valueEl.textContent = oxygenLevel + '% - Velký nedostatek (neúplné)';
+                valueEl.style.color = '#c92a2a';
+            } else if (oxygenLevel < 70) {
+                valueEl.textContent = oxygenLevel + '% - Nedostatek (neúplné)';
+                valueEl.style.color = '#f59f00';
+            } else {
+                valueEl.textContent = oxygenLevel + '% - Dostatek (úplné)';
+                valueEl.style.color = '#2f9e44';
+            }
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const fuel = fuels[currentFuel];
+            let equation = '';
+            const isComplete = oxygenLevel >= 70;
+            
+            if (isComplete) {
+                if (currentFuel === 'hydrogen') {
+                    equation = '2H₂ + O₂ → 2H₂O';
+                } else if (fuel.formula.includes('CH₄')) {
+                    equation = 'CH₄ + 2O₂ → CO₂ + 2H₂O';
+                } else if (fuel.formula.includes('C₃H₈')) {
+                    equation = 'C₃H₈ + 5O₂ → 3CO₂ + 4H₂O';
+                } else if (fuel.formula.includes('C₈H₁₈')) {
+                    equation = '2C₈H₁₈ + 25O₂ → 16CO₂ + 18H₂O';
+                } else if (fuel.formula.includes('C₂H₅OH')) {
+                    equation = 'C₂H₅OH + 3O₂ → 2CO₂ + 3H₂O';
+                } else {
+                    equation = 'C + O₂ → CO₂';
+                }
+            } else {
+                if (oxygenLevel < 30) {
+                    equation = fuel.formula + ' + O₂ → C + H₂O (saze)';
+                } else {
+                    equation = fuel.formula + ' + O₂ → CO + H₂O';
+                }
+            }
+            
+            document.getElementById('equation').textContent = equation;
+            updateProducts();
+            createMolecules();
+        }
+
+        function updateProducts() {
+            const fuel = fuels[currentFuel];
+            let html = '';
+            const isComplete = oxygenLevel >= 70;
+            
+            if (isComplete) {
+                if (currentFuel !== 'hydrogen') {
+                    html += `
+                        <div class="product">
+                            <div class="product-name">💨 Oxid uhličitý (CO₂)</div>
+                            <div class="product-desc">Bezbarvý plyn, produktuhlíkatého spalování</div>
+                        </div>
+                    `;
+                }
+                html += `
+                    <div class="product">
+                        <div class="product-name">💧 Vodní pára (H₂O)</div>
+                        <div class="product-desc">Kondenzující produkt, čistý</div>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="product warning">
+                        <div class="product-name">⚠️ Oxid uhelnatý (CO)</div>
+                        <div class="product-desc">JEDOVATÝ plyn bez zápachu!</div>
+                    </div>
+                    <div class="product">
+                        <div class="product-name">⚫ Saze (C)</div>
+                        <div class="product-desc">Znečišťující částice</div>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('products').innerHTML = html;
+            
+            document.getElementById('energyValue').textContent = fuel.energy + ' kJ/mol';
+            document.getElementById('co2Value').textContent = fuel.co2 + ' kg/kg';
+            document.getElementById('ecoRating').textContent = '⭐'.repeat(fuel.eco);
+            
+            const energyBar = document.getElementById('energyBar');
+            energyBar.style.width = Math.min((fuel.energy / 8000) * 100, 100) + '%';
+        }
+
+        function createMolecules() {
+            const chamber = document.getElementById('molecules');
+            chamber.innerHTML = '';
+            
+            // Parsování rovnice pro získání počtů molekul
+            let reactants = {};
+            const fuel = fuels[currentFuel];
+            
+            const isComplete = oxygenLevel >= 70;
+            
+            if (isComplete) {
+                if (currentFuel === 'hydrogen') {
+                    // 2H₂ + O₂ → 2H₂O
+                    reactants = {hydrogen: 4, oxygen: 2};
+                } else if (currentFuel === 'methane') {
+                    // CH₄ + 2O₂ → CO₂ + 2H₂O
+                    reactants = {carbon: 1, hydrogen: 4, oxygen: 4};
+                } else if (currentFuel === 'propane') {
+                    // C₃H₈ + 5O₂ → 3CO₂ + 4H₂O
+                    reactants = {carbon: 3, hydrogen: 8, oxygen: 10};
+                } else if (currentFuel === 'gasoline') {
+                    // 2C₈H₁₈ + 25O₂ → 16CO₂ + 18H₂O (zjednodušeno: C₈H₁₈ + 12.5O₂ → 8CO₂ + 9H₂O)
+                    reactants = {carbon: 8, hydrogen: 18, oxygen: 25};
+                } else if (currentFuel === 'ethanol') {
+                    // C₂H₅OH + 3O₂ → 2CO₂ + 3H₂O
+                    reactants = {carbon: 2, hydrogen: 6, oxygen: 7};
+                } else if (currentFuel === 'diesel') {
+                    // C₁₂H₂₆ + 18.5O₂ → 12CO₂ + 13H₂O
+                    reactants = {carbon: 12, hydrogen: 26, oxygen: 37};
+                } else {
+                    reactants = {carbon: 1, oxygen: 2};
+                }
+            } else {
+                if (oxygenLevel < 30) {
+                    // Neúplné spalování se sazemi
+                    reactants = {carbon: 1, hydrogen: 2, oxygen: 1};
+                } else {
+                    // Neúplné spalování s CO
+                    reactants = {carbon: 1, hydrogen: 2, oxygen: 2};
+                }
+            }
+            
+            // Vytváření molekul podle počtů
+            const moleculeTypes = [];
+            for (const [type, count] of Object.entries(reactants)) {
+                for (let i = 0; i < count; i++) {
+                    moleculeTypes.push(type);
+                }
+            }
+            
+            // Náhodné pořadí
+            moleculeTypes.sort(() => Math.random() - 0.5);
+            
+            moleculeTypes.forEach((type) => {
+                const mol = document.createElement('div');
+                mol.className = 'molecule ' + type;
+                mol.style.left = Math.random() * 90 + '%';
+                mol.style.top = Math.random() * 90 + '%';
+                mol.style.animationDelay = Math.random() * 2 + 's';
+                chamber.appendChild(mol);
+            });
+        }
+
+        function igniteFuel() {
+            if (isBurning) return;
+            
+            isBurning = true;
+            document.getElementById('igniteBtn').disabled = true;
+            
+            const flame = document.getElementById('flame');
+            const isComplete = oxygenLevel >= 70;
+            flame.className = 'flame active ' + (isComplete ? 'complete' : 'incomplete');
+            
+            if (!isComplete) {
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => {
+                        const smoke = document.createElement('div');
+                        smoke.className = 'smoke';
+                        smoke.style.left = (45 + Math.random() * 10) + '%';
+                        smoke.style.animationDelay = (i * 0.3) + 's';
+                        document.getElementById('chamber').appendChild(smoke);
+                        
+                        setTimeout(() => smoke.remove(), 2000);
+                    }, i * 400);
+                }
+            }
+            
+            setTimeout(() => {
+                const chamber = document.getElementById('molecules');
+                chamber.innerHTML = '';
+                
+                // Produkty podle rovnic
+                let products = {};
+                if (isComplete) {
+                    if (currentFuel === 'hydrogen') {
+                        // 2H₂ + O₂ → 2H₂O
+                        products = {h2o: 2};
+                    } else if (currentFuel === 'methane') {
+                        // CH₄ + 2O₂ → CO₂ + 2H₂O
+                        products = {co2: 1, h2o: 2};
+                    } else if (currentFuel === 'propane') {
+                        // C₃H₈ + 5O₂ → 3CO₂ + 4H₂O
+                        products = {co2: 3, h2o: 4};
+                    } else if (currentFuel === 'gasoline') {
+                        // 2C₈H₁₈ + 25O₂ → 16CO₂ + 18H₂O (zjednodušeno: 8CO₂ + 9H₂O)
+                        products = {co2: 8, h2o: 9};
+                    } else if (currentFuel === 'ethanol') {
+                        // C₂H₅OH + 3O₂ → 2CO₂ + 3H₂O
+                        products = {co2: 2, h2o: 3};
+                    } else if (currentFuel === 'diesel') {
+                        // C₁₂H₂₆ + 18.5O₂ → 12CO₂ + 13H₂O
+                        products = {co2: 12, h2o: 13};
+                    } else {
+                        // C + O₂ → CO₂
+                        products = {co2: 1};
+                    }
+                } else {
+                    if (oxygenLevel < 30) {
+                        // Saze
+                        products = {carbon: 2, h2o: 1};
+                    } else {
+                        // CO
+                        products = {carbon: 1, co2: 1, h2o: 1};
+                    }
+                }
+                
+                // Vytváření molekul produktů
+                const productTypes = [];
+                for (const [type, count] of Object.entries(products)) {
+                    for (let i = 0; i < count; i++) {
+                        productTypes.push(type);
+                    }
+                }
+                
+                // Náhodné pořadí
+                productTypes.sort(() => Math.random() - 0.5);
+                
+                productTypes.forEach((type) => {
+                    const mol = document.createElement('div');
+                    mol.className = 'molecule ' + type;
+                    mol.style.left = Math.random() * 90 + '%';
+                    mol.style.top = Math.random() * 90 + '%';
+                    mol.style.animationDelay = Math.random() * 2 + 's';
+                    chamber.appendChild(mol);
+                });
+            }, 1000);
+            
+            setTimeout(() => {
+                flame.classList.remove('active');
+                isBurning = false;
+                document.getElementById('igniteBtn').disabled = false;
+                updateComparisonTable();
+            }, 3000);
+        }
+
+        function updateComparisonTable() {
+            const fuel = fuels[currentFuel];
+            const tbody = document.getElementById('comparisonBody');
+            
+            tbody.innerHTML = `
+                <tr>
+                    <td><strong>${fuel.name}</strong></td>
+                    <td>${fuel.formula}</td>
+                    <td>${fuel.heat} MJ/kg</td>
+                    <td>${fuel.co2} kg/kg</td>
+                    <td>${fuel.eco >= 4 ? 'Ekologické, čisté' : fuel.eco >= 3 ? 'Dostupné' : 'Vysoká energie'}</td>
+                    <td>${fuel.co2 > 3 ? 'Vysoké emise CO₂' : fuel.heat < 30 ? 'Nižší výhřevnost' : 'Cena'}</td>
+                </tr>
+            `;
+        }
+
+        // Inicializace
+        updateDisplay();
+        createMolecules();
+    </script>
+</body>
+</html>
